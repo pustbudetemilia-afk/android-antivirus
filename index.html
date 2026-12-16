@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Антивирус">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Android Antivirus — Системная защита</title>
+<style>
+  :root{
+    --bg:#f1f3f6;
+    --surface:#ffffff;
+    --txt:#1f2328;
+    --txt2:#5b6470;
+    --txt3:#7d8692;
+    --line:#e3e7ec;
+    --blue:#1a73e8;
+    --blue-dark:#1557b0;
+    --red:#d93025;
+    --red-dark:#a50e0e;
+    --red-bg:#fdecea;
+    --red-line:#f6c7c2;
+    --font:"Roboto",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif;
+  }
+
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+  html,body{height:100%;background:var(--bg)}
+
+  body{
+    color:var(--txt);
+    font-family:var(--font);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow:hidden;
+    overscroll-behavior:none;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;
+    user-select:none;
+    touch-action:manipulation;
+  }
+
+  [hidden]{display:none!important}
+
+  .screen{
+    position:fixed;inset:0;z-index:2;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    background:var(--bg);
+  }
+
+  .page{
+    min-height:100%;
+    max-width:480px;
+    margin:0 auto;
+    display:flex;flex-direction:column;
+  }
+
+  /* ── Шапка сайта ── */
+  .site-header{
+    flex:none;
+    background:var(--surface);
+    border-bottom:1px solid #e6e9ee;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;
+  }
+  .header-in{
+    display:flex;align-items:center;gap:10px;
+  }
+  .logo{
+    flex:none;
+    width:34px;height:34px;border-radius:9px;
+    background:var(--blue);
+    color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 1px 2px rgba(26,115,232,.35);
+  }
+  .logo svg{width:22px;height:22px;fill:currentColor;display:block}
+  .brand{min-width:0;line-height:1.25}
+  .brand b{
+    display:block;
+    font-size:15px;font-weight:700;
+    letter-spacing:-.01em;
+    color:var(--txt);
+  }
+  .brand span{
+    display:block;
+    font-size:11px;
+    color:var(--txt3);
+    margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  .content{
+    flex:1;
+    width:100%;
+    display:flex;align-items:center;
+    padding:14px 14px 10px;
+  }
+
+  /* ── Карточка предупреждения ── */
+  .card{
+    position:relative;
+    width:100%;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:19px 16px 16px;
+    overflow:hidden;
+    box-shadow:0 1px 2px rgba(16,24,40,.04), 0 10px 28px rgba(16,24,40,.07);
+  }
+  .card::before{
+    content:"";
+    position:absolute;top:0;left:0;right:0;
+    height:3px;
+    background:var(--red);
+    animation:accentPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes accentPulse{
+    0%,100%{opacity:1}
+    50%{opacity:.3}
+  }
+
+  .card-head{
+    display:flex;align-items:center;gap:11px;
+    margin-bottom:14px;
+  }
+  .shield-badge{
+    flex:none;
+    width:42px;height:42px;border-radius:12px;
+    background:var(--red-bg);
+    color:var(--red);
+    display:flex;align-items:center;justify-content:center;
+    animation:badgePulse 1.8s ease-in-out infinite;
+  }
+  .shield-badge svg{width:24px;height:24px;fill:currentColor;display:block}
+  @keyframes badgePulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.18)}
+    50%{box-shadow:0 0 0 5px rgba(217,48,37,0)}
+  }
+  .card-head .hl{flex:1;min-width:0;line-height:1.3}
+  .card-head .hl b{display:block;font-size:13.5px;font-weight:600;color:#202124}
+  .card-head .hl span{display:block;font-size:11.5px;color:var(--txt3);margin-top:1px}
+
+  .alert-title{
+    font-size:clamp(19px, 5.3vw, 22px);
+    line-height:1.3;
+    font-weight:600;
+    letter-spacing:-.005em;
+    color:var(--txt);
+    margin-bottom:8px;
+  }
+  .alert-text{
+    font-size:13.5px;
+    line-height:1.5;
+    color:var(--txt2);
+    margin-bottom:14px;
+  }
+
+  /* ── Таблица данных ── */
+  .facts{
+    border:1px solid #e6e9ee;
+    border-radius:12px;
+    background:#f8f9fb;
+    padding:2px 12px;
+    margin-bottom:14px;
+  }
+  .facts > div{
+    display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    padding:8px 0;
+    border-bottom:1px solid #eceff3;
+    font-size:12.5px;line-height:1.35;
+  }
+  .facts > div:last-child{border-bottom:0}
+  .facts dt{color:#6b7480;flex:none}
+  .facts dd{
+    color:var(--txt);font-weight:500;text-align:right;
+    font-variant-numeric:tabular-nums;
+    max-width:64%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+
+  /* ── Плашка предупреждения ── */
+  .notice{
+    display:flex;align-items:flex-start;gap:9px;
+    background:var(--red-bg);
+    border:1px solid var(--red-line);
+    border-radius:10px;
+    padding:10px 12px;
+    margin-bottom:14px;
+    font-size:12.5px;line-height:1.45;
+    color:var(--red-dark);
+  }
+  .notice svg{width:17px;height:17px;flex:none;margin-top:1px;fill:var(--red)}
+
+  /* ── Кнопки ── */
+  .actions{display:flex;gap:10px}
+  .btn{
+    -webkit-appearance:none;appearance:none;
+    font:inherit;font-weight:600;
+    cursor:pointer;
+    height:48px;
+    padding:0 20px;
+    border-radius:10px;
+    font-size:14.5px;
+    letter-spacing:.005em;
+    white-space:nowrap;
+    transition:background .15s ease, filter .12s ease, transform .1s ease;
+  }
+  .btn:active{transform:scale(.985);filter:brightness(.93)}
+  .btn.ghost{
+    flex:0 0 auto;
+    padding:0 18px;
+    background:var(--surface);
+    color:var(--blue);
+    border:1px solid #d5dbe3;
+  }
+  .btn.primary{
+    flex:1;
+    background:var(--blue);
+    color:#fff;
+    border:0;
+    box-shadow:0 1px 2px rgba(26,115,232,.28);
+  }
+
+  /* ── Обратный отсчёт ── */
+  .count-top{
+    display:flex;align-items:flex-end;gap:10px;
+    margin-bottom:12px;
+  }
+  .timer{
+    display:inline-block;
+    font-size:clamp(44px, 13vw, 58px);
+    font-weight:600;
+    line-height:.95;
+    letter-spacing:-.02em;
+    color:var(--txt);
+    font-variant-numeric:tabular-nums;
+    transform-origin:center bottom;
+  }
+  .timer.pop{animation:pop .3s ease-out}
+  .timer-unit{
+    font-size:12.5px;line-height:1.3;color:var(--txt3);
+    padding-bottom:4px;
+  }
+  .timer-unit b{display:block;color:#3c4450;font-weight:600;font-size:13px}
+  .bar{
+    height:5px;border-radius:999px;
+    background:#e8ebf0;
+    overflow:hidden;
+    margin-bottom:11px;
+  }
+  .bar i{
+    display:block;height:100%;width:100%;
+    border-radius:inherit;
+    background:var(--red);
+  }
+  .count-hint{
+    display:flex;align-items:center;gap:8px;
+    font-size:12px;color:var(--txt3);line-height:1.4;
+  }
+  .pulse-dot{
+    flex:none;width:7px;height:7px;border-radius:50%;
+    background:var(--red);
+    animation:blink 1.2s ease-in-out infinite;
+  }
+  @keyframes pop{
+    0%{transform:scale(1.14);opacity:.7}
+    100%{transform:scale(1);opacity:1}
+  }
+  @keyframes blink{
+    0%,100%{opacity:1}
+    50%{opacity:.25}
+  }
+
+  /* ── Финал: утечка ── */
+  .final-tap{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;
+    padding:12px 2px 4px;
+    text-align:center;
+    cursor:pointer;
+    outline:none;
+  }
+  .final-tap:focus-visible{outline:2px solid rgba(26,115,232,.55);outline-offset:6px;border-radius:12px}
+  .final-badge{
+    width:56px;height:56px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--red-bg);
+    color:var(--red);
+    animation:badgePulse 1.8s ease-in-out infinite;
+  }
+  .final-badge svg{width:28px;height:28px;fill:currentColor}
+  .final-tap h2{
+    font-size:clamp(23px, 7vw, 31px);
+    line-height:1.25;
+    font-weight:700;
+    letter-spacing:-.01em;
+    color:var(--txt);
+    text-wrap:balance;
+  }
+  .final-tap .btn{
+    flex:none;
+    width:100%;max-width:320px;
+    height:50px;
+    font-size:15px;
+    margin-top:2px;
+  }
+
+  /* ── Подвал ── */
+  .site-footer{
+    flex:none;
+    display:flex;justify-content:center;align-items:center;flex-wrap:wrap;
+    gap:6px;
+    padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 12px);
+    font-size:11px;
+    color:#98a0ab;
+  }
+  .site-footer .sep{color:#c3c9d1}
+
+  /* ── Экран испуга ── */
+  .scare{
+    position:fixed;inset:0;z-index:9999;
+    background:#000;
+    overflow:hidden;
+    touch-action:none;
+  }
+  .scare img{
+    position:absolute;inset:0;
+    width:100%;height:100%;
+    object-fit:cover;
+    object-position:26% 50%;
+    display:block;
+    filter:contrast(1.1) brightness(.92) saturate(.85);
+    animation:ghostZoom 5s ease-out both, ghostFlicker .16s steps(2,end) infinite;
+    will-change:transform,opacity;
+  }
+  .scare::after{
+    content:"";
+    position:absolute;inset:0;
+    pointer-events:none;
+    background:radial-gradient(85% 75% at 38% 48%, transparent 42%, rgba(0,0,0,.88) 100%);
+  }
+  .scare.blackout img{display:none}
+  .scare.blackout::after{display:none}
+  @keyframes ghostZoom{
+    from{transform:scale(1.02)}
+    to{transform:scale(1.14)}
+  }
+  @keyframes ghostFlicker{
+    0%,100%{opacity:1}
+    50%{opacity:.82}
+  }
+
+  /* Компактный режим для невысоких экранов */
+  @media (max-height: 680px){
+    .site-header{padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px}
+    .logo{width:32px;height:32px}
+    .content{padding:10px 12px 8px}
+    .card{padding:16px 14px 13px;border-radius:14px}
+    .card-head{margin-bottom:11px}
+    .shield-badge{width:38px;height:38px;border-radius:10px}
+    .shield-badge svg{width:22px;height:22px}
+    .alert-title{font-size:clamp(18px, 5vw, 20px);margin-bottom:6px}
+    .alert-text{font-size:12.5px;line-height:1.45;margin-bottom:11px}
+    .facts{padding:1px 11px;margin-bottom:11px}
+    .facts > div{padding:6.5px 0;font-size:12px}
+    .notice{padding:8px 10px;margin-bottom:11px;font-size:12px}
+    .btn{height:46px}
+    .count-top{margin-bottom:10px}
+    .timer{font-size:clamp(42px, 12vw, 54px)}
+    .final-tap{padding-top:8px;gap:12px}
+    .final-tap h2{font-size:clamp(22px, 6.6vw, 29px)}
+  }
+  @media (max-height: 600px){
+    .facts > div:nth-child(4){display:none}
+    .site-footer{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  }
+</style>
+</head>
+<body>
+<main class="screen">
+  <div class="page">
+
+    <header class="site-header">
+      <div class="header-in">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3zm-1.06 14.5-3.54-3.54 1.41-1.41 2.12 2.12 5.3-5.3 1.41 1.41-6.7 6.72z"/></svg>
+        </span>
+        <div class="brand">
+          <b>Android Antivirus</b>
+          <span>Центр безопасности устройства</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="card" id="card" role="alert" aria-live="assertive">
+
+        <!-- Предупреждение и отсчёт -->
+        <div id="alertBody">
+          <div class="card-head">
+            <span class="shield-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            </span>
+            <div class="hl">
+              <b>Системное предупреждение</b>
+              <span>Android Antivirus · сейчас</span>
+            </div>
+          </div>
+
+          <h1 class="alert-title">Обнаружена утечка данных и перегрев аккумулятора</h1>
+
+          <p class="alert-text">Системные службы зафиксировали передачу данных без вашего участия. Фоновые приложения приостановлены, аккумулятор перегрет.</p>
+
+          <dl class="facts">
+            <div><dt>Устройство</dt><dd id="fDevice">Android-смартфон</dd></div>
+            <div><dt>Система</dt><dd id="fSystem">Android</dd></div>
+            <div><dt>Аккумулятор</dt><dd><span id="fLevel" hidden></span><span id="fDot" hidden> · </span><span id="fTemp">61,2 °C</span></dd></div>
+            <div><dt>Обнаружено</dt><dd id="fFound">сегодня</dd></div>
+          </dl>
+
+          <div id="idleBox">
+            <div class="notice">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+              <span>Через 10 секунд устройство будет заблокировано для защиты данных.</span>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="btnDetails" type="button">Подробнее</button>
+              <button class="btn primary" id="btnStop" type="button">Предотвратить</button>
+            </div>
+          </div>
+
+          <div id="countBox" hidden>
+            <div class="count-top">
+              <span class="timer" id="timer">10</span>
+              <span class="timer-unit"><b>секунд</b>до блокировки устройства</span>
+            </div>
+            <div class="bar"><i id="barFill"></i></div>
+            <p class="count-hint"><span class="pulse-dot" aria-hidden="true"></span>Идёт проверка безопасности. Не закрывайте страницу.</p>
+          </div>
+        </div>
+
+        <!-- Финал: утечка -->
+        <div class="final-tap" id="finalTap" role="button" tabindex="0" aria-label="Произошла утечка данных, нажмите, чтобы предотвратить" hidden>
+          <span class="final-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+          </span>
+          <h2>Произошла утечка данных, нажмите, чтобы предотвратить</h2>
+          <button class="btn primary" id="btnPrevent" type="button">Предотвратить утечку</button>
+        </div>
+
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>© 2026 Android Antivirus</span>
+      <span class="sep">·</span>
+      <span>Помощь</span>
+      <span class="sep">·</span>
+      <span>Конфиденциальность</span>
+    </footer>
+
+  </div>
+</main>
+
+<!-- Экран испуга: чёрный фон + существо -->
+<div class="scare" id="scare" hidden aria-hidden="true">
+  <img id="ghost" src="./ghost.jpg" alt="">
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var body = document.body;
+
+  var alertBody = $('alertBody');
+  var idleBox   = $('idleBox');
+  var countBox  = $('countBox');
+  var finalView = $('finalTap');
+  var timerEl   = $('timer');
+  var barFill   = $('barFill');
+  var scareEl   = $('scare');
+
+  var DURATION = 10;
+  var SCARE_MS = 5000;
+  var state    = 'idle';        // idle → counting → final → scare → ended
+  var timer    = null;
+  var scareTimer = null;
+
+  /* ══════════ Вибрация ══════════ */
+  function buzz(pattern) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) { /* не поддерживается */ }
+  }
+
+  /* ══════════ Время обнаружения ══════════ */
+  function timeStr() {
+    var d = new Date();
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  $('fFound').textContent = 'сегодня, ' + timeStr();
+
+  /* ══════════ Аккумулятор (реальные данные) ══════════ */
+  var fLevel = $('fLevel');
+  var fDot   = $('fDot');
+
+  function applyBattery(level) {
+    if (typeof level !== 'number' || isNaN(level)) return;
+    var pct = Math.max(0, Math.min(100, Math.round(level * 100)));
+    fLevel.textContent = pct + '%';
+    fLevel.hidden = false;
+    fDot.hidden = false;
+  }
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then(function (b) {
+      applyBattery(b.level);
+      try {
+        b.addEventListener('levelchange', function () { applyBattery(b.level); });
+      } catch (e) {}
+    }).catch(function () {});
+  }
+
+  /* ══════════ Живое изменение температуры ══════════ */
+  var fTemp = $('fTemp');
+  var temp = 61.2;
+  setInterval(function () {
+    temp = Math.max(59.6, Math.min(63.0, temp + (Math.random() - 0.5) * 0.5));
+    fTemp.textContent = temp.toFixed(1).replace('.', ',') + ' °C';
+  }, 2300);
+
+  /* ══════════ Данные устройства и системы ══════════ */
+  var fDevice = $('fDevice');
+  var fSystem = $('fSystem');
+  var ua = String(navigator.userAgent || '');
+
+  var m = ua.match(/Android\s+[^;]+;\s*([^;)]+?)(?:\s+Build|\))/i);
+  if (m) {
+    var cand = m[1].trim();
+    if (cand && cand.length > 1 && !/^(K|wv|Mobile)$/i.test(cand)) fDevice.textContent = cand;
+  }
+  var a = ua.match(/Android\s+(\d+(?:\.\d+)?)/i);
+  if (a && !/Android\s+10;\s*K/i.test(ua)) fSystem.textContent = 'Android ' + a[1];
+
+  try {
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function (h) {
+        if (h.model && h.model.length > 1) fDevice.textContent = h.model;
+        if (h.platformVersion) {
+          var major = String(h.platformVersion).split('.')[0];
+          if (major) fSystem.textContent = 'Android ' + major;
+        }
+      }).catch(function () {});
+    }
+  } catch (e) {}
+
+  /* ══════════ Обратный отсчёт ══════════ */
+  function popTimer() {
+    timerEl.classList.remove('pop');
+    void timerEl.offsetWidth;
+    timerEl.classList.add('pop');
+  }
+
+  function startPrank() {
+    if (state !== 'idle') return;
+    state = 'counting';
+
+    idleBox.hidden = true;
+    countBox.hidden = false;
+
+    var left = DURATION;
+    timerEl.textContent = left;
+    popTimer();
+
+    barFill.style.transition = 'none';
+    barFill.style.width = '100%';
+    void barFill.offsetWidth;
+    barFill.style.transition = 'width ' + DURATION + 's linear';
+    barFill.style.width = '0%';
+
+    buzz([180, 70, 180]);
+
+    timer = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timer);
+        timer = null;
+        showFinal();
+        return;
+      }
+      timerEl.textContent = left;
+      popTimer();
+      buzz(40);
+    }, 1000);
+  }
+
+  function showFinal() {
+    state = 'final';
+    buzz([280, 110, 280, 110, 520]);
+
+    alertBody.hidden = true;
+    countBox.hidden = true;
+    finalView.hidden = false;
+  }
+
+  /* ══════════ Сирена (Web Audio API, без внешних файлов) ══════════ */
+  var siren = null;
+
+  function startSiren() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+
+      var now = ctx.currentTime;
+      var oscs = [];
+
+      var master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.7, now + 0.05);
+      master.gain.setValueAtTime(0.7, now + 4.8);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + 5.05);
+
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 20;
+      comp.ratio.value = 8;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.25;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+
+      // Пульсация громкости (тремоло)
+      var trem = ctx.createGain();
+      trem.gain.value = 0.72;
+      var tremLfo = ctx.createOscillator();
+      tremLfo.type = 'sine';
+      tremLfo.frequency.value = 6.5;
+      var tremDepth = ctx.createGain();
+      tremDepth.gain.value = 0.28;
+      tremLfo.connect(tremDepth);
+      tremDepth.connect(trem.gain);
+
+      var filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 2600;
+      filter.Q.value = 1.1;
+      filter.connect(trem);
+      trem.connect(master);
+
+      // «Завывание»: треугольный LFO гоняет частоту вверх-вниз
+      var sirenLfo = ctx.createOscillator();
+      sirenLfo.type = 'triangle';
+      sirenLfo.frequency.value = 0.95;
+      var depthHi = ctx.createGain();
+      depthHi.gain.value = 560;
+      var depthLo = ctx.createGain();
+      depthLo.gain.value = 280;
+      sirenLfo.connect(depthHi);
+      sirenLfo.connect(depthLo);
+
+      function addOsc(type, base, gainVal, depthNode, detune) {
+        var o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.value = base;
+        o.detune.value = detune;
+        var g = ctx.createGain();
+        g.gain.value = gainVal;
+        depthNode.connect(o.frequency);
+        o.connect(g);
+        g.connect(filter);
+        oscs.push(o);
+        return o;
+      }
+
+      addOsc('sawtooth', 820, 0.30, depthHi, -6);
+      addOsc('sawtooth', 823, 0.28, depthHi, 7);
+      addOsc('square', 410, 0.22, depthLo, -4);
+      addOsc('square', 415, 0.15, depthLo, 5);
+
+      var t0 = now;
+      var tEnd = now + 5.2;
+      oscs.concat([tremLfo, sirenLfo]).forEach(function (o) {
+        o.start(t0);
+        o.stop(tEnd);
+      });
+
+      siren = { ctx: ctx, master: master, nodes: oscs.concat([tremLfo, sirenLfo]) };
+    } catch (e) {
+      siren = null;
+    }
+  }
+
+  function stopSiren() {
+    if (!siren) return;
+    var s = siren;
+    siren = null;
+    try {
+      var t = s.ctx.currentTime;
+      try {
+        if (s.master.gain.cancelAndHoldAtTime) s.master.gain.cancelAndHoldAtTime(t);
+        else s.master.gain.cancelScheduledValues(t);
+      } catch (e) {}
+      try {
+        s.master.gain.setValueAtTime(Math.max(0.0001, s.master.gain.value), t);
+        s.master.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      } catch (e) {}
+      s.nodes.forEach(function (o) { try { o.stop(t + 0.08); } catch (e) {} });
+      setTimeout(function () { try { s.ctx.close(); } catch (e) {} }, 260);
+    } catch (e) {}
+  }
+
+  /* ══════════ Испуг: чёрный экран + существо + сирена, 5 секунд ══════════ */
+  function startScare() {
+    if (state !== 'final') return;
+    state = 'scare';
+
+    scareEl.hidden = false;
+    startSiren();
+    buzz([700, 150, 700, 150, 700, 150, 700, 150, 700, 150, 700]);
+
+    scareTimer = setTimeout(function () {
+      scareTimer = null;
+      scareEl.classList.add('blackout');
+      stopSiren();
+      buzz(0);
+      state = 'ended';
+    }, SCARE_MS);
+  }
+
+  /* ══════════ События ══════════ */
+  // Любая кнопка на экране предупреждения запускает отсчёт
+  $('btnDetails').addEventListener('click', startPrank);
+  $('btnStop').addEventListener('click', startPrank);
+
+  // Нажатие на финальный блок или кнопку запускает испуг
+  finalView.addEventListener('click', startScare);
+  finalView.addEventListener('keydown', function (e) {
+    if (e.target !== finalView) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startScare();
+    }
+  });
+
+  /* ══════════ PWA: установка на главный экран ══════════ */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
