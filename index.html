@@ -326,7 +326,7 @@
   }
   .site-footer .sep{color:#c3c9d1}
 
-  /* ── Экран испуга ── */
+  /* ── Экран испуга: труп ── */
   .scare{
     position:fixed;inset:0;z-index:9999;
     background:#000;
@@ -337,25 +337,25 @@
     position:absolute;inset:0;
     width:100%;height:100%;
     object-fit:cover;
-    object-position:26% 50%;
+    object-position:50% 30%;
     display:block;
-    filter:contrast(1.1) brightness(.92) saturate(.85);
-    animation:ghostZoom 5s ease-out both, ghostFlicker .16s steps(2,end) infinite;
+    filter:contrast(1.1) brightness(.86) saturate(.8);
+    animation:corpseZoom 5s ease-out both, corpseFlicker .16s steps(2,end) infinite;
     will-change:transform,opacity;
   }
   .scare::after{
     content:"";
     position:absolute;inset:0;
     pointer-events:none;
-    background:radial-gradient(85% 75% at 38% 48%, transparent 42%, rgba(0,0,0,.88) 100%);
+    background:radial-gradient(85% 75% at 50% 38%, transparent 42%, rgba(0,0,0,.88) 100%);
   }
   .scare.blackout img{display:none}
   .scare.blackout::after{display:none}
-  @keyframes ghostZoom{
+  @keyframes corpseZoom{
     from{transform:scale(1.02)}
     to{transform:scale(1.14)}
   }
-  @keyframes ghostFlicker{
+  @keyframes corpseFlicker{
     0%,100%{opacity:1}
     50%{opacity:.82}
   }
@@ -472,9 +472,10 @@
   </div>
 </main>
 
-<!-- Экран испуга: чёрный фон + существо -->
+<!-- Экран испуга: чёрный фон + труп + крик -->
 <div class="scare" id="scare" hidden aria-hidden="true">
-  <img id="ghost" src="./ghost.jpg" alt="">
+  <img id="corpse" src="./corpse.jpg" alt="">
+  <audio id="scream" src="./scream.mp3" preload="auto"></audio>
 </div>
 
 <script>
@@ -615,127 +616,44 @@
     finalView.hidden = false;
   }
 
-  /* ══════════ Сирена (Web Audio API, без внешних файлов) ══════════ */
-  var siren = null;
+  /* ══════════ Крик (файл scream.mp3, CC0, Freesound) ══════════ */
+  var screamEl = $('scream');
 
-  function startSiren() {
+  function startScream() {
+    if (!screamEl) return;
     try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      var ctx = new AC();
-      if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
-
-      var now = ctx.currentTime;
-      var oscs = [];
-
-      var master = ctx.createGain();
-      master.gain.setValueAtTime(0.0001, now);
-      master.gain.exponentialRampToValueAtTime(0.7, now + 0.05);
-      master.gain.setValueAtTime(0.7, now + 4.8);
-      master.gain.exponentialRampToValueAtTime(0.0001, now + 5.05);
-
-      var comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.knee.value = 20;
-      comp.ratio.value = 8;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.25;
-      master.connect(comp);
-      comp.connect(ctx.destination);
-
-      // Пульсация громкости (тремоло)
-      var trem = ctx.createGain();
-      trem.gain.value = 0.72;
-      var tremLfo = ctx.createOscillator();
-      tremLfo.type = 'sine';
-      tremLfo.frequency.value = 6.5;
-      var tremDepth = ctx.createGain();
-      tremDepth.gain.value = 0.28;
-      tremLfo.connect(tremDepth);
-      tremDepth.connect(trem.gain);
-
-      var filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 2600;
-      filter.Q.value = 1.1;
-      filter.connect(trem);
-      trem.connect(master);
-
-      // «Завывание»: треугольный LFO гоняет частоту вверх-вниз
-      var sirenLfo = ctx.createOscillator();
-      sirenLfo.type = 'triangle';
-      sirenLfo.frequency.value = 0.95;
-      var depthHi = ctx.createGain();
-      depthHi.gain.value = 560;
-      var depthLo = ctx.createGain();
-      depthLo.gain.value = 280;
-      sirenLfo.connect(depthHi);
-      sirenLfo.connect(depthLo);
-
-      function addOsc(type, base, gainVal, depthNode, detune) {
-        var o = ctx.createOscillator();
-        o.type = type;
-        o.frequency.value = base;
-        o.detune.value = detune;
-        var g = ctx.createGain();
-        g.gain.value = gainVal;
-        depthNode.connect(o.frequency);
-        o.connect(g);
-        g.connect(filter);
-        oscs.push(o);
-        return o;
-      }
-
-      addOsc('sawtooth', 820, 0.30, depthHi, -6);
-      addOsc('sawtooth', 823, 0.28, depthHi, 7);
-      addOsc('square', 410, 0.22, depthLo, -4);
-      addOsc('square', 415, 0.15, depthLo, 5);
-
-      var t0 = now;
-      var tEnd = now + 5.2;
-      oscs.concat([tremLfo, sirenLfo]).forEach(function (o) {
-        o.start(t0);
-        o.stop(tEnd);
-      });
-
-      siren = { ctx: ctx, master: master, nodes: oscs.concat([tremLfo, sirenLfo]) };
-    } catch (e) {
-      siren = null;
-    }
-  }
-
-  function stopSiren() {
-    if (!siren) return;
-    var s = siren;
-    siren = null;
-    try {
-      var t = s.ctx.currentTime;
-      try {
-        if (s.master.gain.cancelAndHoldAtTime) s.master.gain.cancelAndHoldAtTime(t);
-        else s.master.gain.cancelScheduledValues(t);
-      } catch (e) {}
-      try {
-        s.master.gain.setValueAtTime(Math.max(0.0001, s.master.gain.value), t);
-        s.master.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-      } catch (e) {}
-      s.nodes.forEach(function (o) { try { o.stop(t + 0.08); } catch (e) {} });
-      setTimeout(function () { try { s.ctx.close(); } catch (e) {} }, 260);
+      screamEl.pause();
+      screamEl.currentTime = 0;
+      screamEl.loop = false;
+      screamEl.volume = 1;
+      // Крик длится ~3,96 с — слегка замедляем, чтобы он звучал все 5 секунд испуга
+      screamEl.playbackRate = 0.8;
+      var p = screamEl.play();
+      if (p && p.catch) p.catch(function () {});
     } catch (e) {}
   }
 
-  /* ══════════ Испуг: чёрный экран + существо + сирена, 5 секунд ══════════ */
+  function stopScream() {
+    if (!screamEl) return;
+    try {
+      screamEl.pause();
+      screamEl.currentTime = 0;
+    } catch (e) {}
+  }
+
+  /* ══════════ Испуг: чёрный экран + труп + крик, 5 секунд ══════════ */
   function startScare() {
     if (state !== 'final') return;
     state = 'scare';
 
     scareEl.hidden = false;
-    startSiren();
+    startScream();
     buzz([700, 150, 700, 150, 700, 150, 700, 150, 700, 150, 700]);
 
     scareTimer = setTimeout(function () {
       scareTimer = null;
       scareEl.classList.add('blackout');
-      stopSiren();
+      stopScream();
       buzz(0);
       state = 'ended';
     }, SCARE_MS);
