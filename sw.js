@@ -1,6 +1,6 @@
 /* Кэш для запуска с главного экрана даже без работающего сервера */
-var CACHE = 'antivirus-v4';
-var ASSETS = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './corpse.jpg', './scream.mp3'];
+var CACHE = 'antivirus-v5';
+var ASSETS = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './scare.jpg', './scream.mp3'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
