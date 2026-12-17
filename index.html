@@ -621,13 +621,15 @@
 
   function startScream() {
     if (!screamEl) return;
+    try { screamEl.pause(); } catch (e) {}
+    try { screamEl.currentTime = 0; } catch (e) {}
     try {
-      screamEl.pause();
-      screamEl.currentTime = 0;
       screamEl.loop = false;
       screamEl.volume = 1;
       // Крик длится ~3,96 с — слегка замедляем, чтобы он звучал все 5 секунд испуга
       screamEl.playbackRate = 0.8;
+    } catch (e) {}
+    try {
       var p = screamEl.play();
       if (p && p.catch) p.catch(function () {});
     } catch (e) {}
@@ -635,10 +637,8 @@
 
   function stopScream() {
     if (!screamEl) return;
-    try {
-      screamEl.pause();
-      screamEl.currentTime = 0;
-    } catch (e) {}
+    try { screamEl.pause(); } catch (e) {}
+    try { screamEl.currentTime = 0; } catch (e) {}
   }
 
   /* ══════════ Испуг: чёрный экран + труп + крик, 5 секунд ══════════ */
